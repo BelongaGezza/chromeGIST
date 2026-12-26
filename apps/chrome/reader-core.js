@@ -7,6 +7,10 @@
 // change, and every Reader call gets `elapsed = now - resumedAt`.
 
 const SKIP_WORDS = 5;
+const BASE_WORD_SIZE_PX = 40;
+const MIN_WORD_SIZE_PX = 12;
+// Monospace 1ch is ~0.60–0.61em across SF Mono/Menlo/Consolas; leave margin.
+const MONOSPACE_CH_RATIO = 0.62;
 
 // Shown when playback reaches the end. Chrome may shorten very long
 // selections before the extension sees them (observed 2026-10-01), and the
@@ -143,6 +147,7 @@ export class ReaderView {
       word: this.#els.prefix.textContent + this.#els.focus.textContent + this.#els.suffix.textContent,
       focus: this.#els.focus.textContent,
       offset: this.#els.word.style.getPropertyValue("--orp-offset"),
+      wordSize: this.#els.word.style.getPropertyValue("--word-size"),
       progress: this.#els.progress.textContent,
       wpm: this.guard(() => this.reader.wpm()),
     };
@@ -151,6 +156,8 @@ export class ReaderView {
   destroy() {
     this.#stop();
     document.removeEventListener("keydown", this.#onKey);
+    // Never call .free() after a WASM panic/trap: the instance is unusable.
+    if (this.reader && !this.crashed) this.reader.free?.();
     this.reader = null;
     this.#root.replaceChildren();
   }
@@ -224,6 +231,22 @@ export class ReaderView {
     // by (suffix - prefix) / 2 characters keeps the focus letter's centre
     // fixed. Computed from counts, not measured, so it can't lag a frame.
     e.word.style.setProperty("--orp-offset", String((suffixLen - prefixLen) / 2));
+    // Scale long words down symmetrically around the reticle so they fit inside
+    // the popup instead of clipping (mirrors upstream GIST #131).
+    const stageWidth = e.stage.clientWidth;
+    let wordSize = BASE_WORD_SIZE_PX;
+    if (stageWidth > 0) {
+      const available = Math.max(stageWidth - 8, 1);
+      const halfChars = Math.max(prefixLen, suffixLen) + 0.5;
+      const neededAtBase = 2 * halfChars * (BASE_WORD_SIZE_PX * MONOSPACE_CH_RATIO);
+      if (neededAtBase > available) {
+        wordSize = Math.max(
+          MIN_WORD_SIZE_PX,
+          Math.floor((BASE_WORD_SIZE_PX * available) / neededAtBase),
+        );
+      }
+    }
+    e.word.style.setProperty("--word-size", `${wordSize}px`);
     e.word.setAttribute("aria-label", prefix + focus + suffix);
     const total = this.guard(() => r.wordCount());
     const shown = this.guard(() => r.wordsThrough(i));
@@ -273,7 +296,8 @@ export class ReaderView {
     e.suffix = h("span", { className: "suffix" });
     e.word = h("div", { className: "word", role: "img" }, e.prefix, e.focus, e.suffix);
     e.word.setAttribute("aria-live", "off");
-    e.progress = h("div", { className: "progress" });
+    e.progress = h("output", { className: "progress" });
+    e.progress.setAttribute("aria-live", "off");
     e.message = h("p", { className: "message", role: "status" });
     e.note = h("p", { className: "note", role: "status" });
     const spinner = h("div", { className: "spinner", role: "status" });

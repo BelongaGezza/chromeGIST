@@ -32,9 +32,10 @@ fn contain<T>(fallback: T, f: impl FnOnce() -> T + std::panic::UnwindSafe) -> T 
 
 /// Characters removed before tokenizing, so the reader shows what the user
 /// saw rather than what the page hid in it:
-/// - U+0000: GIST re-decodes the text's UTF-8 bytes through its encoding
-///   sniffing, and a page can plant NULs that make it guess UTF-16 and
-///   display garbage. A JS string is already text; there is nothing to sniff.
+/// - U+0000: previously prevented GIST's encoding sniffing from guessing
+///   UTF-16; `gist-parse-txt` now runs with `encoding-detection` disabled
+///   (UTF-8 only, since GIST 82989bd), and stripping NUL stays as defence in
+///   depth.
 /// - bidi embedding/override/isolate controls (U+202A-202E, U+2066-2069):
 ///   they would reverse or reorder the word being displayed.
 fn is_stripped(c: char) -> bool {
@@ -58,9 +59,7 @@ fn tokenize(text: &str) -> Vec<Token> {
         match gist_parse_txt::parse(clean.as_bytes(), "selection", &limits) {
             Ok(doc) => {
                 let mut tokens = doc.token_stream;
-                tokens.retain(|t| {
-                    t.kind != TokenKind::Word || !t.text.chars().all(is_invisible)
-                });
+                tokens.retain(|t| t.kind != TokenKind::Word || !t.text.chars().all(is_invisible));
                 tokens
             }
             Err(_) => Vec::new(),
@@ -360,8 +359,14 @@ mod tests {
         let r = reader(&format!("start {long} middle end words here"));
         assert!(r.token_count() > 6, "the long word must have been split");
         assert_display_matches_session(&r);
-        assert_eq!(r.word_count() as usize, r.session.tokens.iter()
-            .filter(|t| t.kind == TokenKind::Word).count());
+        assert_eq!(
+            r.word_count() as usize,
+            r.session
+                .tokens
+                .iter()
+                .filter(|t| t.kind == TokenKind::Word)
+                .count()
+        );
 
         // Combining marks: one grapheme far over the cap, and many-mark words.
         let marks = format!("e{}", "\u{0301}".repeat(400));
@@ -383,7 +388,8 @@ mod tests {
 
     #[test]
     fn bidi_controls_and_invisible_tokens_are_not_displayed() {
-        let r = reader("Hello \u{202E}dlrow\u{202C} \u{200B} \u{2067}x\u{2069} \u{FEFF}\u{200D} end");
+        let r =
+            reader("Hello \u{202E}dlrow\u{202C} \u{200B} \u{2067}x\u{2069} \u{FEFF}\u{200D} end");
         let shown: Vec<String> = (0..r.token_count())
             .filter(|&i| r.kind(i) == 0)
             .map(|i| format!("{}{}{}", r.prefix(i), r.focus(i), r.suffix(i)))

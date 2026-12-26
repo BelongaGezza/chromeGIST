@@ -81,8 +81,17 @@ if [ "$SKIP_CHECKS" = 0 ]; then
     fi
     step "upstream review is current (--check --strict)"
     "$SCRIPT_DIR/upstream-review.sh" --check --strict
+    BASE_REV="$(sed -n 's/^commit=//p' UPSTREAM_BASELINE)"
+    for crate in gist-model gist-parse-txt gist-rsvp; do
+        PIN_REV="$(sed -n "s/^$crate .*rev = \"\([0-9a-f]*\)\".*/\1/p" Cargo.toml)"
+        [ "$PIN_REV" = "$BASE_REV" ] || die "Cargo.toml pin for $crate ($PIN_REV) differs from UPSTREAM_BASELINE ($BASE_REV)"
+    done
+    step "rustfmt"
+    cargo fmt --check
     step "native tests"
     cargo test --workspace --locked
+    step "clippy"
+    cargo clippy --workspace --all-targets --locked -- -D warnings
     step "browser tests"
     "$SCRIPT_DIR/test-browser.sh"
     step "cargo deny"
@@ -108,7 +117,10 @@ if grep -aqiE 'panic_?for_?test' "$STAGE"/pkg/*; then
 fi
 # Nothing of the builder's machine may ship: no home directory, repo path or
 # user name (rustc embeds source paths unless build-wasm.sh remaps them).
-for needle in "$HOME" "$REPO_ROOT" "$(id -un)"; do
+USER_NAME="$(id -un)"
+USER_NEEDLE="$USER_NAME"
+[ "${#USER_NAME}" -lt 4 ] && USER_NEEDLE="/$USER_NAME/"
+for needle in "$HOME" "$REPO_ROOT" "$USER_NEEDLE"; do
     [ -n "$needle" ] || continue
     if grep -rlaF -- "$needle" "$STAGE" >/dev/null; then
         die "package contains a local identifier ('$needle'): $(grep -rlaF -- "$needle" "$STAGE" | sed "s|$STAGE/||" | tr '\n' ' ')"

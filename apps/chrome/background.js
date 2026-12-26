@@ -9,11 +9,18 @@ const READER_URL = chrome.runtime.getURL("reader.html");
 const handoff = new Handoff();
 
 function createMenu() {
-  chrome.contextMenus.create({
-    id: MENU_ID,
-    title: "Speed Read with chromeGIST",
-    contexts: ["selection"],
-  });
+  chrome.contextMenus.create(
+    {
+      id: MENU_ID,
+      title: "Speed Read with chromeGIST",
+      contexts: ["selection"],
+    },
+    // Context menus persist across incognito split-worker restarts; ignore
+    // duplicate-id lastError instead of logging an unchecked error.
+    () => {
+      void chrome.runtime.lastError;
+    },
+  );
 }
 
 chrome.runtime.onInstalled.addListener(createMenu);
@@ -46,11 +53,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
+function isReaderUrl(url) {
+  if (typeof url !== "string") return false;
+  return url === READER_URL || url.startsWith(`${READER_URL}#`) || url.startsWith(`${READER_URL}?`);
+}
+
 // Only the extension's own reader page may claim text. (Web pages can't
 // message an extension without "externally_connectable", which chromeGIST
 // doesn't declare; this is defence in depth.)
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(READER_URL)) return;
+  if (sender.id !== chrome.runtime.id || !isReaderUrl(sender.url)) return;
   if (message?.type === "take" && typeof message.id === "string") {
     sendResponse({ text: handoff.take(message.id, sender.tab?.incognito === true) });
   }

@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Format check
+        run: cargo fmt --check
+
+      - name: Native tests
+        run: cargo test --workspace --locked
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Install cargo-deny and wasm-bindgen-cli
+        run: |
+          WB_VER="$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/version = "\(.*\)"/\1/p')"
+          if ! command -v cargo-deny >/dev/null; then
+            cargo install cargo-deny --locked
+          fi
+          HAVE_WB="$(wasm-bindgen --version 2>/dev/null | awk '{print $2}' || true)"
+          if [ "$HAVE_WB" != "$WB_VER" ]; then
+            cargo install wasm-bindgen-cli --version "$WB_VER" --locked
+          fi
+
+      - name: Dependency policy (cargo-deny)
+        run: cargo deny --exclude-dev check
+
+      - name: Check upstream baseline matches Cargo.toml
+        run: |
+          BASE_REV="$(sed -n 's/^commit=//p' UPSTREAM_BASELINE)"
+          for crate in gist-model gist-parse-txt gist-rsvp; do
+            PIN_REV="$(sed -n "s/^$crate .*rev = \"\([0-9a-f]*\)\".*/\1/p" Cargo.toml)"
+            test "$PIN_REV" = "$BASE_REV"
+          done
+
+      - name: Browser tests (headless Chrome)
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: ./tools/test-browser.sh
+
+      - name: Verify release build has no test hooks
+        run: ./tools/verify-release-build.sh

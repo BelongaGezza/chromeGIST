@@ -196,4 +196,19 @@ await test("paragraph breaks show no word and aren't counted", async () => {
   v.destroy();
 });
 
+await test("long words scale down to fit while short words stay at 40px", () => {
+  const vShort = view("short");
+  eq(vShort.state().wordSize, "40px", "short word stays 40px");
+  const prog = root.querySelector(".progress");
+  eq(prog.tagName.toLowerCase(), "output", "progress uses semantic <output>");
+  eq(prog.getAttribute("aria-live"), "off", "progress doesn't spam live announcements");
+  vShort.destroy();
+  eq(vShort.reader, null, "destroy clears reader");
+
+  const vLong = view("supercalifragilisticexpialidocioussupercalifragilistic");
+  const px = parseInt(vLong.state().wordSize, 10);
+  ok(px >= 12 && px < 40, `long word scaled down to ${px}px`);
+  vLong.destroy();
+});
+
 done();
