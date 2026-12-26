@@ -230,17 +230,17 @@ fork):
 | 2026-10-03 | `d5b2de7` | `origin/main` | criterion dev-dep bump only; all other changes (imageprep/epub hardening, dep bumps) not used by chromeGIST, skipped |
 | 2026-10-04 | `0293fee` | `origin/main` | toolchain bump (#89) and docs-only (#88) changes; not used by chromeGIST, skipped |
 | 2026-10-25 | `9be1700` | `9be1700` | Adopted GIST 9be1700: MAX_TOKEN_BYTES chunking and memoised pacing schedule (gist-rsvp), pause_on_punctuation (default on, no UI yet), encoding detection in gist-parse-txt unused but compiled in (wasm 125K -> 394K). Skipped: Windows/Linux/Apple/DOCX/PDF/storage work, gist-web deps. Native, browser tests and cargo deny pass. |
+| 2026-12-26 | `82989bd` | `origin/main` | Moved pin off rewritten 9be1700 (equivalent 70e847a) to origin/main 82989bd; adopted #132 (optional encoding-detection in gist-parse-txt, disabled via default-features = false; dropped 6 crates, wasm 348K -> 108K). Updated serde_json to 1.0.157 (RUSTSEC-2026-0649/0650/0659) and yanked serde* to 1.0.230. Removed unused BSD-3-Clause from deny.toml. Skipped #131 (macOS/Windows long-word scaling) and GIST-only deps/docs. Native, browser tests and cargo deny pass. |
 
 ### WASM size
 
 Release profile: `opt-level = "s"`, `lto`, `codegen-units = 1`,
-`strip = "symbols"`. Measured on GIST `9be1700`: 394 KB before the last two
-settings, 348 KB after; `WASM_OPT=1 tools/build-wasm.sh` (binaryen `-Oz`)
-brings it to 328 KB. `opt-level = "z"` was larger. Before GIST `9be1700` the
-module was 125 KB; the other ~200 KB is `encoding_rs`/`chardetng` tables that
-`gist-parse-txt` now always links for encoding detection, which chromeGIST
-never needs (JS strings are already UTF-8). Only an upstream Cargo feature
-for that detection can remove them.
+`strip = "symbols"`. On GIST `9be1700` (with `encoding_rs`/`chardetng`
+always linked): 394 KB before the last two settings, 348 KB after, 328 KB
+with `WASM_OPT=1`. Since GIST `82989bd` (#132, adopted 2026-12-26) with
+`gist-parse-txt`'s `default-features = false`, `encoding_rs` and
+`chardetng` are no longer compiled in, bringing the module down to **108 KB**
+(measured via `tools/test-browser.sh` with `test-hooks`).
 
 Everything else in GIST (`gist-store`, `gist-core`, the other parsers,
 `gist-web`, `gist-imageprep`, `gist-ffi`) is intentionally not used.
