@@ -127,16 +127,28 @@ include selected text in the report (`docs/PRIVACY.md` §5).
 
 ## Open items before submission
 
-- [ ] Developer account (one-off fee) and publisher identity.
+See the full P0/P1/P2 priority list in
+[`docs/DEVELOPMENT_PLAN.md`](./docs/DEVELOPMENT_PLAN.md#priority-todo-list-v010--chrome-web-store).
+
+- [ ] **P0:** Complete real-Chrome manual QA against the unzipped
+  `dist/chromegist-0.1.0.zip` (inputs/textareas, iframes, PDF viewer,
+  long-word scaling, ~7,500+ word truncation note, incognito wake-up
+  console, concurrent readers, CSP, zero-storage, VoiceOver/ChromeVox,
+  reduced motion).
+- [ ] **P0:** Developer account (\$5 one-off fee, 2FA), publisher identity
+  (`BelongaGezza`), and EU DSA **Trader vs. Non-Trader** declaration.
 - [x] Privacy policy hosted (URL above); paste it into the dashboard.
-- [ ] Screenshots and optional promo tile.
-- [ ] The pre-submission manual checklist
-  (`docs/DEVELOPMENT_PLAN.md` Phase 3).
-- [ ] Re-check every claim above against `docs/PRIVACY.md` and the manifest
-  at submission time.
-- [ ] Accessibility pass (screen reader labels, reduced motion) so the
-  listing can say what it supports.
-- [ ] Edge Add-ons listing reuses most of this (Phase 4).
+- [ ] **P0:** Screenshots (1–5 at `1280×800` or `640×400`, light & dark mode,
+  context menu) and optional promo tile (`440×280`).
+- [ ] **P0:** Decide category (Productivity vs. Accessibility) and rollout
+  (Unlisted smoke test vs. Public); re-check every claim above against
+  `docs/PRIVACY.md` and `apps/chrome/manifest.json`.
+- [ ] **P1:** GitHub Settings (Dependabot alerts + `main` branch protection
+  requiring `CI/verify`), `CHANGELOG.md` / `v0.1.0` tag + GitHub Release
+  attaching `zip` + `BUILD_INFO`.
+- [ ] **P2:** Edge Add-ons listing reuses most of this (Phase 4).
+- *(Code-side accessibility labels and reduced-motion spinner completed
+  2026-12-26; manual screen-reader verification remains in P0 above.)*
 
 ## Review history
 
