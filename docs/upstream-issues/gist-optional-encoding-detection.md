@@ -1,8 +1,9 @@
 # GIST issue draft: optional encoding detection in gist-parse-txt
 
-Status: **filed 2026-10-25** as
-<https://github.com/BelongaGezza/gist/issues/132>. Once GIST adopts it, move
-chromeGIST's `gist-parse-txt` dependency to `default-features = false`.
+Status: **resolved and adopted 2026-12-26.** Filed 2026-10-25 as
+<https://github.com/BelongaGezza/gist/issues/132>, implemented in GIST
+`b83a865` (#146), and enabled in chromeGIST on GIST `82989bd` with
+`gist-parse-txt` set to `default-features = false` (`.wasm` 348 KB → 108 KB).
 
 **Title:** gist-parse-txt: make legacy-encoding detection an optional Cargo feature (WASM size)
 

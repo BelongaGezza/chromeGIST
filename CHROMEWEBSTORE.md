@@ -123,7 +123,7 @@ include selected text in the report (`docs/PRIVACY.md` §5).
   with a `BUILD_INFO` file. It ships an explicit allow-list (so `tests/` and
   `dev/` cannot ship), includes `THIRD_PARTY_NOTICES.txt`, and builds without
   the `test-hooks` feature (`docs/SECURITY_REVIEW.md` finding #5).
-- Current `.wasm` size: about 328-348 KB (`docs/ARCHITECTURE.md`, "WASM size").
+- Current `.wasm` size: about 108 KB (`docs/ARCHITECTURE.md`, "WASM size").
 
 ## Open items before submission
 

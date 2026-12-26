@@ -12,9 +12,9 @@ repository = "https://github.com/BelongaGezza/chromeGIST"
 # This rev is the single source of truth for what chromeGIST builds against;
 # `tools/upstream-review.sh --record` moves it (and UPSTREAM_BASELINE) after a
 # review. Local GIST checkouts are NOT consulted.
-gist-model     = { git = "https://github.com/BelongaGezza/gist", rev = "9be170012211bd89d913338be1cae46dd566f786" }
-gist-parse-txt = { git = "https://github.com/BelongaGezza/gist", rev = "9be170012211bd89d913338be1cae46dd566f786" }
-gist-rsvp      = { git = "https://github.com/BelongaGezza/gist", rev = "9be170012211bd89d913338be1cae46dd566f786" }
+gist-model     = { git = "https://github.com/BelongaGezza/gist", rev = "82989bd56580ec721b0b4a9cc1f2b9fb7b519200" }
+gist-parse-txt = { git = "https://github.com/BelongaGezza/gist", rev = "82989bd56580ec721b0b4a9cc1f2b9fb7b519200", default-features = false }
+gist-rsvp      = { git = "https://github.com/BelongaGezza/gist", rev = "82989bd56580ec721b0b4a9cc1f2b9fb7b519200" }
 
 [profile.release]
 # Small .wasm for the extension package.

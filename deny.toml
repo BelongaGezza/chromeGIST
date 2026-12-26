@@ -19,7 +19,6 @@ targets = ["wasm32-unknown-unknown", "aarch64-apple-darwin"]
 allow = [
     "MIT",
     "Apache-2.0",
-    "BSD-3-Clause",   # encoding_rs (via gist-parse-txt)
     "Unicode-3.0",    # unicode-ident
     "Unlicense",      # memchr, dual-licensed "Unlicense OR MIT"
 ]
