@@ -104,8 +104,9 @@ await test("foreign senders get no response and don't consume the text", async (
   const id = created[0].url.split("#")[1];
   eq(claim(id, { id: "evil", url: readerSender.url }), undefined, "wrong extension id");
   eq(claim(id, { id: "abc", url: "chrome-extension://abc/other.html" }), undefined, "other page");
+  eq(claim(id, { id: "abc", url: "chrome-extension://abc/reader.html.bak" }), undefined, "prefix collision");
   eq(claim(id, { id: "abc" }), undefined, "no url");
-  eq(claim(id)?.text, "keep me", "still claimable by the reader");
+  eq(claim(id, { id: "abc", url: `${readerSender.url}#${id}` })?.text, "keep me", "still claimable with fragment");
 });
 
 await test("incognito selections are only released to an incognito reader", async () => {

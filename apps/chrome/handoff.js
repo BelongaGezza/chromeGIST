@@ -23,10 +23,10 @@ export class Handoff {
   put(text, incognito = false) {
     this.#sweep();
     const id = crypto.randomUUID();
-    this.#items.set(id, { text, incognito, at: this.#now() });
     // Also expire on a timer, so unclaimed text doesn't linger in a live
     // worker until the next put/take.
-    setTimeout(() => this.#items.delete(id), this.#ttlMs);
+    const timer = setTimeout(() => this.#items.delete(id), this.#ttlMs);
+    this.#items.set(id, { text, incognito, at: this.#now(), timer });
     return id;
   }
 
@@ -38,6 +38,7 @@ export class Handoff {
   take(id, incognito = false) {
     this.#sweep();
     const item = this.#items.get(id);
+    if (item) clearTimeout(item.timer);
     this.#items.delete(id);
     return item && item.incognito === incognito ? item.text : null;
   }
@@ -50,7 +51,10 @@ export class Handoff {
   #sweep() {
     const now = this.#now();
     for (const [id, item] of this.#items) {
-      if (now - item.at > this.#ttlMs) this.#items.delete(id);
+      if (now - item.at > this.#ttlMs) {
+        clearTimeout(item.timer);
+        this.#items.delete(id);
+      }
     }
   }
 }

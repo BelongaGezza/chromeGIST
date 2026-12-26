@@ -128,10 +128,11 @@ panics abort in WASM) and one upstream issue (gist#78, ORP mid-grapheme; fixed i
 2026-10-01).
 
 Phase 1 (the extension) is mostly built: manifest, service worker, handoff,
-reader, icons, crash recovery. 17 native + 41 browser tests pass. Left: the
-manual checks in a real Chrome profile (context menu, PDF viewer, iframes,
-long selections), and automated extension-level tests via Chrome for
-Testing.
+reader, icons, crash recovery. 20 native + 45 browser tests pass (with
+long-word scaling, ARIA/reduced-motion polish, and CI added 2026-12-26). Left: the
+final pre-submission manual checks in a real Chrome profile (PDF viewer,
+iframes, inputs, accessibility), and optional automated extension-level tests
+via Chrome for Testing.
 
 2026-10-01: moved to its own GitHub repo (BelongaGezza/chromeGIST)
 and stopped depending on a local GIST checkout: GIST's crates are now

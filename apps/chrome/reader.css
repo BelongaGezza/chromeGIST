@@ -23,6 +23,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: hidden;
 }
 main {
   height: 100%;
@@ -67,7 +68,9 @@ main {
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; border-style: dotted; }
+}
 
 .stage .spinner, .stage .message, .stage .word, .stage .reticle, .stage .progress { display: none; }
 .stage[data-state="loading"] .spinner { display: block; }

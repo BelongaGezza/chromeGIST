@@ -1,7 +1,7 @@
 # chromeGIST — Privacy
 
-**Status:** written 2026-10-01 and re-checked 2026-10-25 against GIST
-`9be1700` (extension v0.1.0, unreleased). This
+**Status:** written 2026-10-01 and re-checked 2026-12-26 against GIST
+`82989bd` (extension v0.1.0, unreleased). This
 describes what the code in this repository does today, following the format
 of GIST's `docs/PRIVACY.md`. Each claim cites the file that backs it, so it
 can be re-verified. Re-check this document whenever `apps/chrome/`
@@ -23,8 +23,8 @@ Claims fall into two kinds, and this document says which is which:
 "No network" is now both: the code has none, and the manifest's
 Content-Security-Policy (`default-src 'none'; connect-src 'self'`) tells
 Chrome to block any request to another origin. The policy is checked in
-headless tests as a meta-CSP; confirming it under Chrome's real extension
-load is still on the manual checklist (`docs/SECURITY_REVIEW.md` finding #1).
+headless tests as a meta-CSP and was verified under a real Chrome extension
+load on 2026-10-01 (`docs/SECURITY_REVIEW.md` finding #1).
 
 ## 1. What chromeGIST receives
 
@@ -88,8 +88,9 @@ No remote code is loaded: scripts come from the extension package only
 makes Chrome refuse requests to any other origin from extension pages
 (including the service worker), so the no-network claim doesn't rest on code
 review alone. Verified in headless Chrome with the policy applied as a
-meta-CSP (`apps/chrome/tests/csp.html`); not yet observed under a real
-extension load.
+meta-CSP (`apps/chrome/tests/csp.html`) and under a real Chrome extension
+load on 2026-10-01 (both reader page and service worker;
+`docs/SECURITY_REVIEW.md` finding #1).
 
 chromeGIST also never writes back to the page, the clipboard or the source
 document.
@@ -97,12 +98,13 @@ document.
 ## 4. Logging
 
 chromeGIST doesn't log the selected text or anything derived from it. There
-are two `console` calls. `console.error` in `apps/chrome/reader.js` logs a
-start-up failure from loading the WASM, which doesn't involve the text.
-`console.warn` in `apps/chrome/background.js` logs only the error message
-when Chrome fails to open the reader window, never the selection. The Rust code has no
-logging, and no panic hook is installed, so a panic message isn't written
-anywhere.
+are two `console` error paths. In `apps/chrome/reader.js`, `console.error`
+logs a WASM start-up failure from `init()` (before user text is passed in),
+and if `view.load` throws unexpectedly it logs only the error's `name`
+(never its message or the text). `console.warn` in
+`apps/chrome/background.js` logs only the error message when Chrome fails to
+open the reader window, never the selection. The Rust code has no logging,
+and no panic hook is installed, so a panic message isn't written anywhere.
 
 ## 5. What Chrome and your system may do
 
@@ -138,13 +140,12 @@ The only third-party code is the Rust crates compiled into the WASM module
 and `wasm-bindgen`'s generated glue, listed in `docs/THIRD-PARTY.md` and
 `apps/chrome/THIRD_PARTY_NOTICES.txt`. They parse text and compute pacing;
 none makes network requests or writes files in chromeGIST's use. Since GIST
-`9be1700` they include `encoding_rs` and `chardetng` (text encoding
-detection, linked by `gist-parse-txt`). chromeGIST's text is already a
-JavaScript string, so `Reader` removes U+0000 and bidi control characters
-before tokenizing to stop the detector misreading it. Dropping the detector
-is tracked in GIST #132. The Rust
-surface is `crates/chromegist-wasm/src/lib.rs`, a single `Reader` class with
-no I/O. The GIST crates are pinned to a reviewed commit and hash-locked
+`82989bd` (`gist#132`, adopted 2026-12-26), `gist-parse-txt` builds with
+`default-features = false`, so `encoding_rs` and `chardetng` are no longer
+compiled in (`.wasm` 348 KB → 108 KB). Stripping U+0000 and bidi control
+characters remains in `Reader` as defence in depth. The Rust surface is
+`crates/chromegist-wasm/src/lib.rs`, a single `Reader` class with no I/O.
+The GIST crates are pinned to a reviewed commit and hash-locked
 (`Cargo.toml`, `Cargo.lock`, `UPSTREAM_BASELINE`).
 
 ## 7. Verifying these claims

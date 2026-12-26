@@ -359,6 +359,26 @@ Documentation claims corrected the same day: the `console` calls in
 `docs/PRIVACY.md` section 4, the truncation wording in `CHROMEWEBSTORE.md`,
 and the third-party description in `docs/PRIVACY.md` section 6.
 
+## Addendum 2026-12-26: pre-launch review at GIST `82989bd`
+
+Re-reviewed all shipped extension files, `crates/chromegist-wasm/src/lib.rs`,
+`Cargo.toml`, `deny.toml`, packaging scripts, and docs after moving the GIST
+pin to `82989bd` (`encoding-detection` disabled; `uuid` 1.29.0; `serde_json`
+1.0.157; `serde*` 1.0.230). No critical or high findings; no `unsafe`, network,
+storage, or DOM-XSS sinks found.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| R1 | Medium | Stale claims in `docs/PRIVACY.md`, `lib.rs`, and `CLAUDE.md` (old GIST rev, `encoding_rs` still mentioned, CSP status, test counts). | Fixed 2026-12-26 |
+| R2 | Medium | Long words overflowed the 620 px popup (`--word-size: 40px`, `white-space: pre`). | Fixed 2026-12-26: symmetric font scaling around reticle in `reader-core.js` (`12–40px`) + `overflow-x: hidden`; browser test added |
+| R3 | Medium | No GitHub Actions CI workflow; Dependabot alerts disabled; no branch protection on `main`. | `.github/workflows/ci.yml` added 2026-12-26; enable Dependabot alerts & branch protection in GitHub Settings |
+| R4 | Low–Medium | `chrome.contextMenus.create` in `incognito: "split"` lacked duplicate-id `lastError` handling on wake-up. | Fixed 2026-12-26 in `background.js` |
+| R5 | Low | `sender.url?.startsWith(READER_URL)` allowed filename-prefix collisions (`reader.html.bak`). | Fixed 2026-12-26: exact `READER_URL` / `#` / `?` match; test added in `tests/background.js` |
+| R6 | Low | `reader.js` shared one `console.error(e)` catch block across `init()` and `view.load(Reader, text)`. | Fixed 2026-12-26: separated; `view.load` logs only `e?.name` |
+| R7 | Low | `Handoff` didn't clear `setTimeout` on early `take()`/`#sweep()`; `ReaderView.destroy()` didn't call `reader.free()`. | Fixed 2026-12-26 + `pagehide` handler in `reader.js` |
+| R8 | Low | `cargo fmt --check` diffs in `lib.rs`; `package-extension.sh` skipped `fmt`/`clippy` and `UPSTREAM_BASELINE == Cargo.toml` check; short usernames could false-positive in identifier grep. | Fixed 2026-12-26 |
+| R9 | Low | `.progress` was a `<div>` with `aria-label` (no role); `prefers-reduced-motion` only slowed the spinner. | Fixed 2026-12-26: semantic `<output aria-live="off">` and static dotted spinner under reduced motion |
+
 ## Strengths worth preserving
 
 Hold every future change (and the Edge port) to these:
